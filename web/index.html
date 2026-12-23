@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light">
+  <title>EvidenceWeave · 作者审阅台</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%23135b51'/%3E%3Cpath d='M7 10c4.5-.5 8 .6 11 3v14c-3-2.4-6.5-3.5-11-3zm22 0c-4.5-.5-8 .6-11 3v14c3-2.4 6.5-3.5 11-3z' fill='none' stroke='white' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./base.css">
+  <link rel="stylesheet" href="./panel.css">
+  <link rel="stylesheet" href="./library.css">
+  <link rel="stylesheet" href="./journal.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="deskTop">
+    <div class="deskTopInner">
+      <div class="deskBrand">
+        <button class="icon" id="sidebarToggle" type="button" aria-label="显示或收起目录" aria-controls="sidebar" aria-expanded="false" title="目录" hidden></button>
+        <svg class="deskLogo" viewBox="0 0 36 36" aria-hidden="true">
+          <rect width="36" height="36" rx="8" fill="#135b51"></rect>
+          <path d="M7 10c4.5-.5 8 .6 11 3v14c-3-2.4-6.5-3.5-11-3zm22 0c-4.5-.5-8 .6-11 3v14c3-2.4 6.5-3.5 11-3z" fill="none" stroke="#fffdf6" stroke-width="1.6" stroke-linejoin="round"></path>
+          <path d="M22 8.7 27 6.5v8l-2.5-1.1-2.5 3z" fill="#ffd391"></path>
+        </svg>
+        <div class="deskBrandText">
+          <span id="paperName">EvidenceWeave</span>
+          <small id="paperVersion">作者审阅台</small>
+        </div>
+      </div>
+      <nav id="nav" aria-label="工作区" hidden>
+        <button type="button" data-screen="read" aria-current="page">逐句审查</button>
+        <button type="button" data-screen="library">文献</button>
+        <button type="button" data-screen="draft">新稿</button>
+        <button type="button" data-screen="journal">记录</button>
+      </nav>
+      <div class="deskActions" id="deskActions" hidden>
+        <button class="saveStatus" id="save" type="button" aria-label="本机保存状态">
+          <span class="saveDot" aria-hidden="true"></span><span id="saveLabel">连接中</span>
+        </button>
+        <button class="btn" id="io" type="button" title="导出、备份与导入" aria-label="导出、备份与导入"><span id="ioIcon" aria-hidden="true"></span><span>导出</span></button>
+        <select id="role" aria-label="当前记录人" title="当前记录人"></select>
+      </div>
+    </div>
+  </header>
+  <main id="desk">
+    <div id="boot" role="status">正在载入稿件…</div>
+    <aside id="sidebar" aria-label="查找和目录" hidden>
+      <div class="sidebarTitle">
+        <h2>文稿目录</h2>
+        <button class="icon" id="sidebarClose" type="button" aria-label="关闭目录" title="关闭目录"></button>
+      </div>
+      <div class="deskSearch">
+        <span id="searchIcon" aria-hidden="true"></span>
+        <input id="find" type="search" placeholder="搜句子、编号或文献" aria-label="搜索中英句子、编号或文献" autocomplete="off">
+        <kbd aria-hidden="true">/</kbd>
+      </div>
+      <div class="deskFilter">
+        <span id="filterIcon" aria-hidden="true"></span>
+        <select id="filter" aria-label="筛选句子"></select>
+      </div>
+      <div class="tocHead">
+        <span id="tocLabel">全文目录</span>
+        <span id="tocTotal" class="code"></span>
+        <button class="link" id="clearFilters" type="button" hidden>清除筛选</button>
+      </div>
+      <div id="toc"></div>
+      <div id="progress" hidden>
+        <div class="space">
+          <span>本章已填</span>
+          <span class="code" id="progressCount"></span>
+        </div>
+        <progress id="progressBar" aria-label="本章已有本人记录的句数" value="0" max="1"></progress>
+      </div>
+    </aside>
+    <button type="button" id="deskVeil" aria-label="关闭抽屉" tabindex="-1" hidden></button>
+    <div id="work" hidden>
+      <section id="reading" aria-label="逐句阅读">
+        <header class="readingTop">
+          <div class="readingHeading">
+            <h1 id="articleTitle"></h1>
+            <div class="readingActions">
+              <a id="openDraft" class="link" target="_blank" rel="noopener noreferrer" hidden>原稿</a>
+              <button id="copyGroup" class="link" type="button" title="复制整段证据台账 Markdown" hidden>复制本段</button>
+              <a id="downloadChapter" class="link" hidden>本章 Markdown</a>
+            </div>
+          </div>
+          <div class="deskSeg" id="language" role="group" aria-label="正文语言">
+            <button type="button" data-language="both">双语</button>
+            <button type="button" data-language="en">英</button>
+            <button type="button" data-language="zh">中</button>
+          </div>
+        </header>
+        <div id="article" tabindex="-1"></div>
+        <div id="mobileBar" hidden>
+          <button class="btn primary" id="mobileReview" type="button" aria-controls="review" aria-expanded="false">打开审阅</button>
+        </div>
+      </section>
+      <section id="review" aria-label="作者审阅" hidden></section>
+    </div>
+    <section id="wide" hidden></section>
+  </main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <noscript><p>请启用 JavaScript 后重新打开审阅台。</p></noscript>
+</body>
+</html>

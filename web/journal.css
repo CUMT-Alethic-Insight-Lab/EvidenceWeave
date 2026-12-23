@@ -1,0 +1,274 @@
+.ej-wide {
+  width: min(100%, 1090px);
+  margin: 0 auto;
+  padding: clamp(20px, 4vw, 54px) clamp(14px, 4vw, 40px) 50px;
+}
+
+.ej-wide-head,
+.ej-card-head,
+.ej-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px 18px;
+}
+
+.ej-wide-head {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  margin-bottom: 25px;
+}
+
+.ej-wide-head h1,
+.ej-wide-head p,
+.ej-card-head h2,
+.ej-card-head p {
+  margin: 0;
+}
+
+.ej-wide-head h1 {
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: clamp(1.65rem, 3.2vw, 2.15rem);
+}
+
+.ej-wide-head p,
+.ej-card-head p {
+  margin-top: 4px;
+}
+
+.ej-wide .ej-actions,
+.ej-dialog .ej-actions,
+.ej-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ej-inline,
+.ej-meta small,
+.ej-field small,
+.ej-card-head p {
+  color: var(--muted);
+  font-size: .84rem;
+}
+
+.ej-list {
+  display: grid;
+  gap: 16px;
+}
+
+.ej-list + button {
+  margin-top: 16px;
+}
+
+.ej-card {
+  padding: clamp(14px, 3vw, 24px);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--paper);
+}
+
+.ej-card-head {
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.ej-card-head h2 {
+  font-size: .99rem;
+  overflow-wrap: anywhere;
+}
+
+.ej-draft-fields,
+.ej-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ej-field:only-child {
+  grid-column: 1 / -1;
+}
+
+.ej-field {
+  min-width: 0;
+  padding: 11px 13px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--wash);
+  overflow-wrap: anywhere;
+}
+
+.ej-record-fields > .ej-field + .ej-field,
+.ej-dialog .ej-field + .ej-field {
+  margin-top: 8px;
+}
+
+.ej-compare > .ej-field + .ej-field {
+  margin-top: 0;
+}
+
+.ej-meta {
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.ej-field strong {
+  color: var(--ink);
+  font-size: .9rem;
+}
+
+.ej-value {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+
+blockquote.ej-value {
+  padding-left: 11px;
+  border-left: 2px solid var(--edge);
+}
+
+.ej-empty,
+.ej-blank {
+  margin: 6px 0;
+  color: var(--muted);
+}
+
+.ej-list > .ej-empty {
+  padding: 22px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--paper);
+}
+
+dialog.ej-dialog {
+  width: min(680px, calc(100% - 28px));
+  max-height: calc(100dvh - 36px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  color: var(--text);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--paper);
+}
+
+.ej-dialog::backdrop {
+  background: rgb(17 30 27 / 40%);
+}
+
+.ej-dialog-head {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 19px;
+  border-bottom: 1px solid var(--edge);
+  background: var(--paper);
+}
+
+.ej-dialog-head h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.12rem;
+  overflow-wrap: anywhere;
+}
+
+.ej-dialog-body {
+  padding: 18px 19px;
+}
+
+.ej-dialog-body > :first-child {
+  margin-top: 0;
+}
+
+.ej-dialog-body > :last-child {
+  margin-bottom: 0;
+}
+
+.ej-dialog-body > .ej-actions,
+.ej-dialog-body > details,
+.ej-dialog-body > button,
+.ej-dialog-body > .ej-input {
+  margin-top: 13px;
+}
+
+.ej-dialog .ej-dialog-section + .ej-dialog-section,
+.ej-dialog-body > .ej-dialog-section:not(:first-child) {
+  border-top: 1px solid var(--edge);
+  padding-top: 16px;
+  margin-top: 16px;
+}
+
+.ej-dialog h3 {
+  margin: 0 0 8px;
+  font-size: .98rem;
+}
+
+.ej-dialog .ej-dialog-section p {
+  margin: 0 0 10px;
+}
+
+.ej-dialog .ej-input {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin: 12px 0 0;
+}
+
+.ej-dialog .ej-input textarea {
+  width: 100%;
+  padding: 10px;
+  resize: vertical;
+}
+
+.ej-dialog input[type="file"] {
+  max-width: 100%;
+}
+
+.ej-dialog details > summary {
+  margin-bottom: 8px;
+  color: var(--brand);
+  cursor: pointer;
+}
+
+.ej-dialog .ej-message {
+  position: sticky;
+  bottom: 0;
+  margin: 0;
+  padding: 10px 19px;
+  border-top: 1px solid var(--edge);
+  background: var(--pale);
+  color: var(--dark);
+}
+
+.ej-dialog .ej-error {
+  color: #873918;
+}
+
+.ej-dialog .ej-message.ej-error {
+  background: var(--peach);
+}
+
+.ej-dialog .ej-field .ej-actions {
+  margin-top: 10px;
+}
+
+@media (max-width: 530px) {
+  .ej-draft-fields,
+  .ej-compare {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ej-dialog-head,
+  .ej-dialog-body {
+    padding-inline: 13px;
+  }
+}
+

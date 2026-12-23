@@ -1,0 +1,355 @@
+.ew-library {
+  box-sizing: border-box;
+  max-width: 1240px;
+  margin-inline: auto;
+  padding: clamp(17px, 3.4vw, 40px);
+  color: var(--text);
+}
+
+.ew-library h1 {
+  margin: 0 0 22px;
+  color: var(--ink);
+  font-size: clamp(23px, 3vw, 29px);
+}
+
+.ew-library h2,
+.ew-library h3 {
+  color: var(--ink);
+}
+
+.ew-library h2 { font-size: 17px; }
+.ew-library h3 { font-size: 15px; }
+
+.ew-library-layout {
+  display: grid;
+  grid-template-columns: minmax(208px, 260px) minmax(0, 1fr);
+  gap: clamp(17px, 3vw, 35px);
+  align-items: start;
+}
+
+.ew-library-sidebar,
+.ew-library-main {
+  min-width: 0;
+}
+
+.ew-library-sidebar h2 {
+  margin: 0 0 13px;
+}
+
+.ew-library-filters,
+.ew-library-search-form,
+.ew-library-page,
+.ew-library-inline,
+.ew-library-location,
+.ew-library-keywords {
+  display: flex;
+  gap: 8px 12px;
+}
+
+.ew-library-filters {
+  flex-direction: column;
+  padding-bottom: 14px;
+}
+
+.ew-library label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ew-library input,
+.ew-library select {
+  box-sizing: border-box;
+  min-height: 34px;
+  max-width: 100%;
+  padding: 5px 8px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+.ew-library .link {
+  font-size: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.ew-library button.link {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--brand);
+  cursor: pointer;
+}
+
+.ew-library button.link:hover {
+  text-decoration: underline;
+}
+
+.ew-library-list,
+.ew-library-locations,
+.ew-library-references,
+.ew-library-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ew-library-list {
+  border-block-start: 1px solid var(--edge);
+}
+
+.ew-library-list li {
+  border-block-end: 1px solid var(--edge);
+}
+
+.ew-library-list button {
+  display: block;
+  width: 100%;
+  padding: 10px 9px 10px 11px;
+  border: 0;
+  border-inline-start: 2px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.ew-library-list button:hover {
+  background: var(--wash);
+}
+
+.ew-library-list button[aria-current="true"] {
+  border-inline-start-color: var(--brand);
+  background: var(--pale);
+}
+
+.ew-library-list .ew-library-title {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 15px;
+}
+
+.ew-library-title {
+  overflow-wrap: anywhere;
+  font-family: var(--serif);
+}
+
+.ew-library-meta {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.ew-library-search {
+  margin-bottom: 16px;
+  padding: 13px 16px;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  background: var(--wash);
+}
+
+.ew-library-search-form {
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.ew-library-search-form label:first-child {
+  flex: 1 0 min(185px, 100%);
+}
+
+.ew-library-search [data-library="search-results"]:not(:empty) {
+  margin-top: 12px;
+}
+
+.ew-library-results {
+  max-height: 390px;
+  overflow-y: auto;
+}
+
+.ew-library-results li + li,
+.ew-library-locations li + li,
+.ew-library-references li + li {
+  border-block-start: 1px solid var(--edge);
+}
+
+.ew-library-results li,
+.ew-library-locations li,
+.ew-library-references li {
+  padding-block: 11px;
+  overflow-wrap: anywhere;
+}
+
+.ew-library-results p,
+.ew-library-note {
+  margin: 3px 0 0;
+  white-space: pre-wrap;
+}
+
+.ew-library-warning {
+  color: var(--amber);
+  margin: 0 0 4px;
+}
+
+.ew-library-detail {
+  padding: clamp(17px, 3vw, 29px);
+  border: 1px solid var(--edge);
+  border-radius: 11px;
+  background: #fff;
+}
+
+.ew-library-empty {
+  min-height: 88px;
+  margin: 0;
+}
+
+.ew-library-document-head h2 {
+  margin: 3px 0 10px;
+  font-size: clamp(20px, 3vw, 27px);
+  font-weight: 600;
+  line-height: 1.32;
+  scroll-margin-block-start: 10px;
+}
+
+.ew-library-document-head > p {
+  margin: 0;
+}
+
+.ew-library-inline,
+.ew-library-page,
+.ew-library-location,
+.ew-library-keywords {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.ew-library .ew-library-page-number {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.ew-library-page-number input {
+  width: 76px;
+}
+
+.ew-library-page {
+  margin-block: 13px;
+}
+
+.ew-library-section,
+.ew-library-transcript {
+  margin-block-start: 16px;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--edge);
+}
+
+.ew-library-section h3,
+.ew-library-transcript h3 {
+  margin: 0 0 5px;
+}
+
+.ew-library-location strong {
+  color: var(--ink);
+}
+
+.ew-library-note {
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.ew-library-keywords {
+  margin-top: 5px;
+  font-size: 13px;
+}
+
+.ew-library .ew-library-keyword {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--pale);
+}
+
+.ew-library details summary {
+  color: var(--brand);
+  cursor: pointer;
+}
+
+.ew-library-version,
+.ew-library-references details {
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+.ew-library-version code {
+  overflow-wrap: anywhere;
+}
+
+.ew-library-version p {
+  margin: 4px 0 0;
+}
+
+.ew-library-body {
+  margin-block-start: 7px;
+  max-height: min(64vh, 610px);
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--serif);
+  line-height: 1.63;
+}
+
+.ew-library-reference-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 11px;
+  align-items: baseline;
+}
+
+.ew-library-references p {
+  margin: 4px 0 0;
+  line-height: 1.6;
+}
+
+.ew-library-references [lang="en"] {
+  font-family: var(--serif);
+}
+
+.ew-library-context {
+  padding-inline-start: 11px;
+  border-inline-start: 2px solid var(--edge);
+}
+
+.ew-library-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .ew-library-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ew-library-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  }
+
+  .ew-library-list {
+    max-height: 216px;
+    overflow: auto;
+  }
+}
+

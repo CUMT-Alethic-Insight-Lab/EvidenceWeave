@@ -1,0 +1,32 @@
+{
+  "name": "论文审阅演示",
+  "version": "r2",
+  "previousName": "r1",
+  "previousItems": [
+    {
+      "id": "A1",
+      "en": "The model improved.",
+      "zh": "模型表现有所提升。"
+    }
+  ],
+  "items": [
+    {
+      "id": "S1",
+      "tag": "01",
+      "section": "引言",
+      "group": "P1",
+      "en": "The score rose by two points on this test.",
+      "zh": "在这项测试中，得分提高了两分。",
+      "oldId": "A1",
+      "match": "candidate",
+      "priority": true,
+      "sources": [
+        {
+          "label": "表 2",
+          "note": "核对指标、两项得分和比较条件。",
+          "via": "guide"
+        }
+      ]
+    }
+  ]
+}

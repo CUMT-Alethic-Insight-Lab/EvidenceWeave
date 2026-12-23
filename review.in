@@ -1,0 +1,75 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EvidenceWeave</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;background:#f6f7f4;color:#203a40;max-width:1160px;font:15px/1.6 system-ui;padding:20px}a{color:#10665e}header,nav,footer,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}strong{font-size:20px;margin-right:auto}nav{background:#f6f7f4;position:sticky;top:0;padding:16px 0}article,section{background:white;border:1px solid #dfe3dd;padding:18px;margin:12px 0;border-radius:10px;overflow-wrap:anywhere}p{font:20px/1.55 Georgia;margin:9px 0;color:#243347;white-space:pre-wrap}article{border-left:4px solid #177864}select,input,button,textarea{padding:7px;border-radius:5px;border:1px solid #acbfba;font:inherit;color:inherit;background:white;max-width:100%}textarea{width:100%;margin-top:8px;min-height:72px}button,summary{cursor:pointer}button:hover{background:#e2eeeb}small,aside{color:#58736e}#find{flex:1;min-width:145px}details{margin:8px 0}label{margin:8px 18px 0 0;display:inline-block}#role{background:#ffefd1}aside{background:#f5f7ed;padding:8px 12px;border-radius:5px}ins{background:#d5f3df}del{background:#fbe2db}footer{margin-top:16px}
+</style>
+<header><strong id="title"></strong><select id="role"><option>个人草稿</option><option>一作</option><option>二作</option><option>机器建议</option></select><small id="state"></small></header>
+<nav><input id="find" type="search" placeholder="编号、原句、译文或来源"><select id="scope"><option>全部</option><option>优先核查</option><option>未处置</option><option>待复核</option><option>同编号改动</option></select><button id="prev">上一项</button><button id="next">下一项</button><span id="count"></span></nav>
+<details><summary>核对规则与保存方式</summary>页码指 PDF 文件页，表注的行号可能是邻近正文。点击来源查看原文，核对样本、比较组、数值与替代解释。机器提示仅作线索。角色仅用于隔离本机草稿，不验证身份。切换设备或更新版本前请导出 JSON，同版本同角色可恢复，已有记录优先。TSV 用于交接，含已填写的句子与证据。改动仅对比用户声明稳定的同编号英文，未匹配不表示新增或删除。</details>
+<main id="box"></main><footer><button id="export">导出审查 TSV</button><button id="backup">备份 JSON</button><button id="restore">恢复同版本 JSON</button><input id="file" type="file" accept=".json" hidden></footer>
+<script>
+const {project,stamp,changes}=/*DATA*/;
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const link=(u,t)=>u?'<a target="_blank" rel="noopener noreferrer" href="'+esc(u)+'">'+esc(t)+'</a>':esc(t);
+const items=project.items,refs=x=>x.sources?.length?x.sources:[{label:'暂无直接出处 · 请记录依据或反例'}];
+let role,notes,active,subset;
+document.title=$('title').textContent=project.name;
+const key=()=> 'EvidenceWeave.'+stamp+'.'+role;
+const row=(x,j)=>x.id+'-'+(j+1);
+function save(){
+ try{localStorage.setItem(key(),JSON.stringify(notes));$('state').textContent='本机已保存'}
+ catch{$('state').textContent='保存失败，请导出 JSON'}
+ progress()
+}
+function load(){
+ role=$('role').value;
+ try{notes=JSON.parse(localStorage.getItem(key())||'{}');$('state').textContent='本机草稿'}
+ catch{notes={};$('state').textContent='读取失败，请导出 JSON'}
+ filter()
+}
+function field(k,f,t,list){
+ let value=notes[k]?.[f]||'',attr=' data-key="'+k+'" data-field="'+f+'" aria-label="'+t+'"';
+ return list?'<label>'+t+' <select'+attr+'>'+['',...list.split(' ')].map(o=>'<option value="'+o+'"'+(value===o?' selected':'')+'>'+(o||'未填写')+'</option>').join('')+'</select></label>':'<textarea placeholder="'+t+'"'+attr+'>'+esc(value)+'</textarea>'
+}
+function progress(){
+ $('count').textContent=(active?subset.indexOf(active)+1:0)+' / '+subset.length+'　已处置 '+items.filter(x=>notes[x.id]?.action).length+' / '+items.length
+}
+function draw(){
+ progress();if(!active){$('box').textContent='没有匹配项';return}
+ let x=active,i=x.id;
+ let diff=changes[i]?.filter(t=>t[0]!='?').map(t=>{let v=esc(t.slice(2));return t[0]=='-'?'<del>'+v+'</del>':t[0]=='+'?'<ins>'+v+'</ins>':v}).join(' ');
+ $('box').innerHTML='<article>'+link(x.link,i+' · '+(x.loc||'原稿'))+'<p>'+esc(x.en)+'</p>'+esc(x.zh)+(diff?'<details><summary>与上一版对照</summary>'+diff+'</details>':'')+(x.hint?'<aside>核查提示　'+esc(x.hint)+'</aside>':'')+'</article>'+refs(x).map((r,j)=>{
+ let k=row(x,j);return '<section><div class="row"><small>'+k+'</small>'+link(r.link,r.label)+(r.origin?link(r.origin,'原站'):'')+'</div>'+field(k,'dir','方向','支持 反向 混合 不可比 未决 不适用')+field(k,'weight','强度','强 中 弱 无直接证据 未决 不适用')+field(k,'why','依据、页表位置、条件和竞争解释')+'</section>'
+ }).join('')+'<section>'+field(i,'risk','关键性','核心 局部 背景 不适用')+field(i,'action','处置','保留 澄清 需降级 需纠错 需删除 待复核 不适用')+field(i,'rewrite','改写候选')+field(i,'note','审阅意见')+'</section>';
+}
+function filter(){
+ let q=$('find').value.trim().toLowerCase(),s=$('scope').selectedIndex;
+ subset=items.filter(x=>[true,x.priority,!notes[x.id]?.action,notes[x.id]?.action=='待复核',changes[x.id]][s]&&JSON.stringify(x).toLowerCase().includes(q));
+ active=subset.find(x=>x.id===location.hash.slice(1))||subset[0];draw()
+}
+function move(step){
+ let prev=active;filter();if(!subset.length)return;
+ let index=subset.indexOf(prev);active=index<0?subset[0]:subset[(index+step+subset.length)%subset.length];
+ history.replaceState(null,'','#'+active.id);draw();scrollTo(0,0)
+}
+$('box').oninput=e=>{let {key:k,field:f}=e.target.dataset;if(!k)return;(notes[k]??={})[f]=e.target.value;save()};
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('role').onchange=load;
+$('scope').onchange=filter;$('find').oninput=filter;onhashchange=filter;
+function download(t,s){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s]));a.download='review-'+stamp.slice(0,10)+'-'+role+'-'+Date.now()+'.'+t;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+$('backup').onclick=()=>download('json',JSON.stringify({stamp,role,notes},null,2));
+$('restore').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+ try{
+ let x=JSON.parse(await e.target.files[0].text());if(x.stamp!==stamp||x.role!==role)throw Error('角色或版本不一致');
+ let keys=new Set(items.flatMap(y=>[y.id,...refs(y).map((_,j)=>row(y,j))]));
+ for(let [k,v] of Object.entries(x.notes))if(keys.has(k))notes[k]={...v,...notes[k]};save();filter()
+ }catch(err){alert(err.message)}
+};
+$('export').onclick=()=>{
+ let rows=[['版本','指纹','角色','编号','位置','英文','译文','原稿','来源','原件','原站','方向','强度','依据','关键性','处置','改写','意见']];
+ for(let x of items)refs(x).forEach((r,j)=>{let k=row(x,j),v=notes[k]||{},c=notes[x.id]||{};
+ if([...Object.values(v),...Object.values(c)].some(Boolean))rows.push([project.name,stamp,role,k,x.loc,x.en,x.zh,x.link,r.label,r.link,r.origin,v.dir,v.weight,v.why,c.risk,c.action,c.rewrite,c.note])});
+ const cell=s=>'"'+String(s??'').replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"';
+ download('tsv','\ufeff'+rows.map(r=>r.map(cell).join('\t')).join('\r\n'))
+};
+load()
+</script></html>
