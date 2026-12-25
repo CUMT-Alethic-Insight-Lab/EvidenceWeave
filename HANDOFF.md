@@ -45,14 +45,16 @@
 | 读取入口 | 用途 |
 |---|---|
 | `GET /api/status` | 应用名、稿件指纹和记录目录标识。诊断服务时优先用此接口 |
-| `GET /api/project` | 规范化稿件、旧稿、文献和来源条目。包含未公开文稿 |
+| `GET /api/project` | 稿件指纹、记录目录标识、规范化稿件、旧稿、文献和来源条目。包含未公开文稿 |
 | `GET /pdf/{docid}#page=N` | 浏览器根据片段跳页，后端按 ID 返回完整 PDF 或 Range 分段 |
 | `GET /api/search?q=...&doc=...`、`GET /api/text?doc=...&page=...` | 按页查找与取回页面文本。当前网页检索用 SQLite FTS5 |
 | `GET /api/ledger?item=...&share=1` | 单句及相邻上下文。`item` 可换成 `group` 或 `tag`，省略范围取全文 |
 | `GET /api/records?after=N`、`GET /api/history?scope=...` | 当前值的增量与修订历史。返回内容可含作者意见，避免把响应及会话头写入日志 |
 | `GET /api/export?role=...&format=...` | 按角色导出现值，支持 `notes`、`draft`、`tsv` |
 
-写入由审阅台管理，入口为 `POST /api/save`、`/api/snapshot` 和 `/api/stop`，检查同源、会话、稿件版本，停止另核工作区。维护时沿用 `desk.py` 及 `ew_notes.py`，无需自行拼接写请求。
+页面以首次 `/api/project` 的 `dataset` 和 `workspace` 绑定记录。上表最后两行的三个接口要求 `X-Review-Dataset` 和 `X-Review-Workspace` 请求头。`POST /api/save`、`/api/snapshot` 和 `/api/stop` 在同源、会话校验后检查 JSON 中的这两个标识。缺失或不匹配返回 409。前后端一起升级，先按 [README](README.md) 备份旧页。
+
+`workspace` 来自规范化目录路径。移动目录会改变标识，原路径替换数据库则无法识别，请先退出所有窗口并备份。暂存按浏览器来源、稿件和目录分开。显式选择的 JSON 仍可在同稿不同目录之间预览并确认补入。
 
 ## 备份与恢复
 
@@ -72,7 +74,9 @@ $trial = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString
 python -B -X utf8 desk.py ../case/paper.json --state-dir $trial --port 0
 ~~~
 
-最后一条在前台打印随机回环地址，用独立浏览器配置打开。按 Ctrl+C 结束这个测试服务。命令行查看测试记录也要用 `--state-dir $trial`。不要把浏览器测试指向正式库。交接时通用套件共 39 项。真实资料的验收和截图保存在项目自己的私有目录。
+安装 Python Playwright 和 Chromium 后，可另跑 `python -B -X utf8 browser_workspace.py`，用演示稿自动验收同端口 A → B、A 草稿下载与取回、同库重启。
+
+最后一条在前台打印随机回环地址，用独立浏览器配置打开。按 Ctrl+C 结束这个测试服务。命令行查看测试记录也要用 `--state-dir $trial`。不要把浏览器测试指向正式库。真实资料的验收和截图保存在项目自己的私有目录。
 
 最短人工回归依次检查中文输入和换句、刷新恢复、两作者隔离、两个窗口同时改同字段、断线后导出和重试、只含公开链接的台账，以及点开原文后阅读器显示的文件页。若动了版本对照，再测同文、拆合句和未配对旧句。若动了生成器，再测 Markdown 渲染、章节锚点、跨版本页号与空输出目录保护。
 

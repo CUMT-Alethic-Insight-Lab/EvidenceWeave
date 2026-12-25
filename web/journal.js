@@ -262,8 +262,7 @@ export function createJournal(ctx) {
     if (!valid()) return;
     const type = format === 'tsv' ? 'text/tab-separated-values' : 'text/markdown';
     const suffix = {notes: '意见', draft: '新稿', tsv: '记录'}[format];
-    const args = new URLSearchParams({role, format});
-    const content = await fetchText('/api/export?' + args);
+    const content = await store.exportRole(role, format);
     if (!valid()) return;
     download(role + '-' + suffix + (format === 'tsv' ? '.tsv' : '.md'), format === 'tsv' ? '\uFEFF' + content : content, type);
     ctx.toast(saved ? '已下载' + role + '的' + suffix : '已下载已同步内容。待保存内容可另行备份。');
@@ -310,7 +309,7 @@ export function createJournal(ctx) {
         quick: () => backupWindow(),
         snapshot: async () => {
           const result = await store.snapshot();
-          if (alive(current)) message(result.path ? '已保存本机快照 · ' + result.path : '已保存本机快照');
+          if (alive(current)) message(result.path ? '已保存至当前记录目录 · ' + result.path : '已保存本机快照');
         },
         bundle: async () => {
           const pack = await store.bundle();

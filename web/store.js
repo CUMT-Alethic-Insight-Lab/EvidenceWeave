@@ -37,7 +37,12 @@ function fromRows(rows) {
 
 export function createReviewStore(data) {
   const advisory = new URLSearchParams(location.search).get('role') === 'assistant';
-  const base = 'ew-review:' + data.dataset + ':';
+  const {dataset, workspace} = data;
+  if (!workspace || typeof workspace !== 'string') throw Error('请升级本机服务并重新载入审阅台');
+  const base = 'ew-review:' + dataset + ':' + workspace + ':';
+  const recoverable = new WeakSet();
+  let detached = false;
+  const detachedMessage = '稿件或记录目录已变，已停止同步。请即时备份当前窗口，再打开原记录目录';
   const txName = base + 'queue-' + uuid();
   const signalName = base + 'saved';
   const items = new Map(data.items.map(item => [item.id, item]));
@@ -140,7 +145,17 @@ export function createReviewStore(data) {
     return changed;
   }
 
-  async function req(path, body) {
+  function detach() {
+    detached = true;
+    clearTimeout(timer);
+    ok = false;
+    serviceError = detachedMessage;
+    notify();
+    throw Error(detachedMessage);
+  }
+
+  async function req(path, body, asText = false) {
+    if (detached) throw Error(detachedMessage);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 9000);
     try {
@@ -152,17 +167,23 @@ export function createReviewStore(data) {
             method: 'POST',
             headers: {'Content-Type': 'application/json', 'X-Review-Session': session},
             body: JSON.stringify(body),
-          } : {}),
+          } : {headers: {'X-Review-Dataset': dataset, 'X-Review-Workspace': workspace}}),
         });
       } catch {
         throw Error('未连接本机服务，草稿仍保留');
       }
+      if (asText && response.ok) {
+        if (response.headers.get('X-Review-Dataset') !== dataset ||
+            response.headers.get('X-Review-Workspace') !== workspace) detach();
+        const text = await response.text();
+        if (detached) throw Error(detachedMessage);
+        return text;
+      }
       let result;
       try { result = await response.json(); } catch { throw Error('本机服务返回了无效响应'); }
-      const expectsDataset = response.ok && path !== '/api/snapshot';
-      if ((expectsDataset || result?.dataset) && result?.dataset !== data.dataset) {
-        throw Error('稿件版本已变，请备份草稿后刷新页面');
-      }
+      if (detached) throw Error(detachedMessage);
+      if (result?.code === 'review_identity' ||
+          (response.ok && (result?.dataset !== dataset || result?.workspace !== workspace))) detach();
       if (!response.ok) {
         const error = Error(result?.error || '本机服务暂不可用');
         error.staleSession = response.status === 403 || /会话已更新|会话无效/.test(error.message);
@@ -175,7 +196,7 @@ export function createReviewStore(data) {
   }
 
   function scheduleFlush(delay, replace = false) {
-    if (composing || writing || queue.size <= conflicts.size || (timer && !replace)) return;
+    if (detached || composing || writing || queue.size <= conflicts.size || (timer && !replace)) return;
     clearTimeout(timer);
     timer = setTimeout(() => { void flush(); }, delay);
   }
@@ -202,6 +223,10 @@ export function createReviewStore(data) {
   }
 
   async function refresh(force = false) {
+    if (detached) {
+      if (force) throw Error(detachedMessage);
+      return;
+    }
     if (!force && (writing || composing)) {
       refreshPending = true;
       return;
@@ -231,7 +256,8 @@ export function createReviewStore(data) {
     scheduleFlush(470, true);
   }
 
-  async function post(path, body) {
+  async function post(path, payload) {
+    const body = {...payload, dataset, workspace};
     if (!session) await refresh(true);
     try {
       return await req(path, body);
@@ -244,7 +270,7 @@ export function createReviewStore(data) {
   }
 
   async function write(rows, source = 'editor') {
-    const result = await post('/api/save', {records: rows, source, dataset: data.dataset});
+    const result = await post('/api/save', {records: rows, source});
     if (!Array.isArray(result.records) || !Array.isArray(result.conflicts)) throw Error('本机服务返回了无效保存结果');
     const unmatched = new Map(rows.map(row => [key(row), row.value]));
     for (const row of result.records) {
@@ -307,7 +333,7 @@ export function createReviewStore(data) {
     clearTimeout(timer);
     timer = 0;
     if (writing) return writing;
-    if (composing || queue.size <= conflicts.size) {
+    if (detached || composing || queue.size <= conflicts.size) {
       notify();
       return !queue.size;
     }
@@ -464,6 +490,7 @@ export function createReviewStore(data) {
           const existing = queue.get(key(row)) ?? db.get(key(row));
           return !existing || existing.value !== row.value;
         });
+        for (const row of missing) recoverable.add(row);
         if (missing.length) files.push({schema: browserSchema, dataset: data.dataset, records: missing, token});
       }
     } catch {}
@@ -472,6 +499,7 @@ export function createReviewStore(data) {
 
   function recover(row, role, prior = row?.prior) {
     validate(row);
+    if (!recoverable.has(row)) throw Error('请从当前记录目录的暂存中选择草稿');
     if (row.role !== role) throw Error('请选择同一角色的草稿');
     if (queue.size || composing) throw Error('请先处理本页尚未保存的内容');
     if (!version(prior)) throw Error('草稿版本无效');
@@ -479,9 +507,13 @@ export function createReviewStore(data) {
     return flush();
   }
 
+  function exportRole(role, format) {
+    return req('/api/export?' + new URLSearchParams({role, format}), null, true);
+  }
+
   async function snapshot() {
     if (!await flush()) throw Error('存在未保存内容');
-    return post('/api/snapshot', {dataset: data.dataset});
+    return post('/api/snapshot', {});
   }
 
   document.addEventListener('compositionstart', event => {
@@ -528,6 +560,6 @@ export function createReviewStore(data) {
   return {
     K, key, db, queue, conflicts, roles, choices, val, current, revision, state, stage, refresh,
     flush, resolve, history, bundle, previewImport, acceptImport, pendingFiles, remember, recover,
-    uuid, snapshot,
+    uuid, snapshot, exportRole,
   };
 }
