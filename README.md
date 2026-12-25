@@ -29,6 +29,21 @@ python -B -X utf8 ew_ledger.py ../case/paper.json --book ../case/ledger --base h
 
 打开 [本机审阅台](http://127.0.0.1:8771/)。重复启动会核对稿件指纹及记录目录。同一台电脑同时审不同项目时指定不同的 `--port`，台账的 `--base` 与之对应。保存后用 `python -B -X utf8 desk.py ../case/paper.json --stop` 关闭。省略启动及停止参数即可在前台运行。不要把端口映射到公网。
 
+### 用两页虚构材料核对这两分
+
+可选的[生成脚本](examples/make_demo.py)从同一条 S1 生成带文献的清单和 `scores.pdf`，只需 Python 标准库。选一个不存在的目录。若上面的演示仍在运行，先停止它或另选端口并同步修改 `--base`。
+
+~~~text
+python -B -X utf8 examples/make_demo.py ../scores-demo
+python -B -X utf8 desk.py ../scores-demo/paper.json --check
+python -B -X utf8 desk.py ../scores-demo/paper.json --start
+python -B -X utf8 ew_ledger.py ../scores-demo/paper.json --book ../scores-demo/ledger --base http://127.0.0.1:8771
+~~~
+
+打开 [S1 的证据栏](http://127.0.0.1:8771/#s=S1&tab=evidence)或 `ledger/quick.md`，分别在新标签页打开两个页码。第 2 页表 2 列出 76 分和 78 分。第 1 页说明两次使用相同的 100 道题，每题答对得 1 分。两页合起来支持“在这项测试中，得分提高了两分”，其他测试的表现仍未知。
+
+对照 `ledger/public-links.md`，应能读到原句、表名和页码。样例没有公开原址，分享版没有 PDF 链接。实际分享前仍须检查正文和提示中是否包含私有内容。结束后运行 `python -B -X utf8 desk.py ../scores-demo/paper.json --stop`。
+
 ## 两种读法
 
 - **按证据读。** 打开导出目录的 `index.md`。用 `quick.md` 从核查要点进入原页或查中英原句，用各章台账连续阅读。`all.md` 含全稿。`public-links.md` 去除本机路径和审阅记录，仍含稿件和定位提示。新导出请换空目录。未提供 `--base` 时本机链接使用 file URI，一些阅读器会限制这类链接。
@@ -140,4 +155,4 @@ python -B find_pages.py ../pages.jsonl "Which method reduced loss?" --model ../m
 
 ## 许可
 
-组织的代码和文档许可约定见[公开治理说明](https://github.com/CUMT-Alethic-Insight-Lab/governance-public#readme)。项目的具体许可范围以仓库中的明确许可声明为准。稿件、文献和模型适用各自的授权条款。
+[组织公开治理说明](https://github.com/CUMT-Alethic-Insight-Lab/governance-public/blob/94ed3fddd77527c6e4726b1707e2756ee5f89046/README.md#L25-L31)列出的默认约定为代码 MIT、文档和教程 CC BY 4.0、资源清单 CC0。本仓库目前没有独立的 `LICENSE`。代码、文档及演示材料各自适用的许可范围仍待权利人确认。稿件、文献和模型适用各自的授权条款。
