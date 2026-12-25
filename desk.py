@@ -71,7 +71,7 @@ class Desk(ThreadingHTTPServer):
         self.dataset = project.dataset
         self.workspace = workspace_id(self.store.folder)
         self.session = secrets.token_urlsafe(32)
-        self.public = pack({**project.data, "hasSemantic": False})
+        self.public = pack({**project.data, "hasSemantic": False, "workspace": self.workspace})
         super().__init__((HOST, port), Handler)
         self.host = f"{HOST}:{self.server_port}"
         self.origin = "http://" + self.host
@@ -149,11 +149,17 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, {"app": APP, "dataset": server.dataset, "workspace": server.workspace})
         if path == "/api/project":
             return self.reply(200, server.public)
+        if path in {"/api/records", "/api/history", "/api/export"}:
+            if (self.headers.get("X-Review-Dataset") != server.dataset or
+                    self.headers.get("X-Review-Workspace") != server.workspace):
+                return self.identity_error()
         if path == "/api/records":
             after = int(query.get("after", "0"))
-            return self.reply(200, {**server.store.query(after=after), "session": server.session})
+            return self.reply(200, {**server.store.query(after=after), "session": server.session,
+                                    "workspace": server.workspace})
         if path == "/api/history":
-            return self.reply(200, server.store.query(scope=query.get("scope"), all_events=True))
+            result = server.store.query(scope=query.get("scope"), all_events=True)
+            return self.reply(200, {**result, "workspace": server.workspace})
         if path == "/api/search":
             return self.reply(200, server.library.search(query.get("q", ""), query.get("doc", ""),
                                                          query.get("mode", "keyword")))
@@ -172,7 +178,8 @@ class Handler(BaseHTTPRequestHandler):
             text = ew_notes.render(server.project, server.store.query()["records"],
                                    role=query.get("role", ""), format=fmt)
             mime = "text/tab-separated-values" if fmt == "tsv" else "text/markdown"
-            return self.reply(200, text.encode("utf8"), mime + "; charset=utf-8")
+            return self.reply(200, text.encode("utf8"), mime + "; charset=utf-8", headers={
+                "X-Review-Dataset": server.dataset, "X-Review-Workspace": server.workspace})
         if path.startswith("/pdf/"):
             return self.pdf(path[5:])
         name = path[1:] or "index.html"
@@ -181,6 +188,9 @@ class Handler(BaseHTTPRequestHandler):
             if f.is_file() and f.resolve().parent == WEB:
                 return self.reply(200, f.read_bytes(), MIME[f.suffix] + "; charset=utf-8")
         return self.error(404, "没有这个资源")
+
+    def identity_error(self):
+        self.reply(409, {"code": "review_identity", "error": "稿件或记录目录不一致，请先备份再刷新"})
 
     def post_resource(self, path):
         if path not in {"/api/save", "/api/snapshot", "/api/stop"}:
@@ -196,15 +206,15 @@ class Handler(BaseHTTPRequestHandler):
         if not 0 < length <= MAX_REQUEST:
             return self.error(413, "请求为空或超过 20 MiB")
         data = json.loads(self.rfile.read(length).decode("utf8"))
-        if not isinstance(data, dict) or data.get("dataset") != server.dataset:
-            return self.error(409, "稿件版本已变，请先备份再刷新")
+        if (not isinstance(data, dict) or data.get("dataset") != server.dataset or
+                data.get("workspace") != server.workspace):
+            return self.identity_error()
         if path == "/api/save":
-            return self.reply(200, server.store.write(data))
+            return self.reply(200, {**server.store.write(data), "workspace": server.workspace})
         if path == "/api/snapshot":
             file = server.store.backup()
-            return self.reply(200, {"dataset": server.dataset, "path": "state/" + file.name})
-        if data.get("workspace") != server.workspace:
-            return self.error(409, "记录目录不一致")
+            return self.reply(200, {"dataset": server.dataset, "workspace": server.workspace,
+                                    "path": file.name})
         self.reply(200, {"stopping": True})
         threading.Thread(target=server.shutdown, daemon=True).start()
 
@@ -233,7 +243,7 @@ class Handler(BaseHTTPRequestHandler):
     do_GET = do_HEAD = do_POST = dispatch
 
 
-def local_request(port, path, packet=None, session=""):
+def local_request(port, path, packet=None, session="", *, headers=None):
     """Loopback only. Do not follow redirects, use proxies, or spawn a browser."""
     con = HTTPConnection(HOST, port, timeout=3)
     try:
@@ -241,7 +251,7 @@ def local_request(port, path, packet=None, session=""):
             con.request("POST", path, body=pack(packet), headers={"Content-Type": "application/json",
                         "Origin": f"http://{HOST}:{port}", "X-Review-Session": session})
         else:
-            con.request("GET", path)
+            con.request("GET", path, headers=headers or {})
         reply = con.getresponse()
         if reply.status != 200:
             raise RuntimeError("端口对应的本机服务不匹配")
@@ -312,7 +322,8 @@ def main():
         return
     if args.stop:
         if running(args.port, project, state):
-            creds = local_request(args.port, "/api/records?after=9223372036854775807")
+            creds = local_request(args.port, "/api/records?after=9223372036854775807", headers={
+                "X-Review-Dataset": project.dataset, "X-Review-Workspace": workspace_id(state)})
             local_request(args.port, "/api/stop", {"dataset": project.dataset, "workspace": workspace_id(state)}, creds["session"])
         print("服务已停止")
         return

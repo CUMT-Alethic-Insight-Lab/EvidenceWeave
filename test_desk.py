@@ -54,6 +54,9 @@ class DeskTests(unittest.TestCase):
     def request(self, path, *, server=None, method='GET', body=None, headers=None, status=200):
         server = server or self.server
         con = HTTPConnection(HOST, server.server_port, timeout=3)
+        if method == 'GET' and path.split('?')[0] in {'/api/records', '/api/history', '/api/export'}:
+            headers = {'X-Review-Dataset': server.dataset, 'X-Review-Workspace': server.workspace,
+                       **(headers or {})}
         try:
             con.request(method, path, body=body, headers=headers or {})
             response = con.getresponse()
@@ -73,7 +76,8 @@ class DeskTests(unittest.TestCase):
         }, **kwargs)
 
     def save(self, session, *rows, **kwargs):
-        return self.post('/api/save', session, {'dataset': self.project.dataset, 'records': rows}, **kwargs)
+        return self.post('/api/save', session, {
+            'dataset': self.project.dataset, 'workspace': self.server.workspace, 'records': rows}, **kwargs)
 
     @staticmethod
     def edit(field, value, *, prior=0, role='一作', scope='s:S1'):
@@ -102,9 +106,10 @@ class DeskTests(unittest.TestCase):
         history = self.read_json('/api/history?scope=s%3AS1')
         self.assertEqual(history['records'], [first, rewrite, opinion])
 
-        snapshot = self.post('/api/snapshot', b, {'dataset': self.project.dataset})
+        snapshot = self.post('/api/snapshot', b, {'dataset': self.project.dataset,
+                                                   'workspace': self.server.workspace})
         name = Path(snapshot['path']).name
-        self.assertEqual(snapshot['path'], f'state/{name}')
+        self.assertEqual(snapshot['path'], name)
         backup = json.loads((self.state / name).read_text(encoding='utf-8'))
         self.assertEqual(backup['schema'], 'ew-events-v1')
         self.assertEqual(backup['dataset'], self.project.dataset)
@@ -128,6 +133,21 @@ class DeskTests(unittest.TestCase):
         self.assertEqual(self.read_json('/api/records', server=alternate)['records'], [])
         self.assertEqual(self.read_json('/api/history', server=other)['records'], [])
         self.assertFalse(self.project.state.exists())
+
+    def test_unbound_and_mismatched_requests_cannot_access_records(self):
+        project = self.read_json('/api/project')
+        current = self.read_json('/api/records')
+        self.assertEqual(project['workspace'], current['workspace'])
+        self.assertEqual(project['workspace'], self.server.workspace)
+        for identity in ({}, {'workspace': 'other'}, {'workspace': project['workspace'], 'dataset': 'other'}):
+            packet = {'dataset': project['dataset'], **identity, 'records': [self.edit('opinion', 'draft-A')]}
+            headers = {'X-Review-Dataset': packet['dataset'], 'X-Review-Workspace': packet.get('workspace', '')}
+            for path in ('/api/records?after=0', '/api/history', '/api/export'):
+                self.assertEqual(self.read_json(path, headers=headers, status=409)['code'], 'review_identity')
+            for path in ('/api/save', '/api/snapshot', '/api/stop'):
+                self.post(path, current['session'], packet, status=409)
+        self.assertEqual(self.read_json('/api/records'), current)
+        self.assertEqual(list(self.state.glob('changes-*.json')), [])
 
     def test_markdown_locations_and_role_exports(self):
         for share in (False, True):
