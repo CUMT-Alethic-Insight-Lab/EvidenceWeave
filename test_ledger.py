@@ -7,9 +7,32 @@ import unittest
 
 from ew_ledger import render, write_book
 from ew_project import Project
+from examples.make_demo import generate
 
 
 BASE = 'http://127.0.0.1:8771'
+
+
+class DemoTests(unittest.TestCase):
+    def test_two_page_demo_and_share(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder) / 'demo'
+            generate(root)
+            with self.assertRaises(FileExistsError):
+                generate(root)
+            project = Project(root / 'paper.json')
+            book = root / 'ledger'
+            write_book(project, book, base=BASE)
+            quick = (book / 'quick.md').read_text(encoding='utf-8')
+            link = f'{BASE}/pdf/synthetic#page='
+            self.assertLess(quick.index(link + '2'), quick.index(link + '1'))
+            self.assertIn((root / 'scores.pdf').resolve().as_uri() + '#page=2', render(project))
+            for shared in ((book / 'public-links.md').read_text(encoding='utf-8'),
+                           render(project, item='S1', share=True, base=BASE)):
+                self.assertIn('得分提高了两分', shared)
+                self.assertIn('表 2 · PDF 第 2、1 页', shared)
+                for private in ('file:', '127.0.0.1', '/pdf/', 'scores.pdf', str(root)):
+                    self.assertNotIn(private, shared)
 
 
 class LedgerTests(unittest.TestCase):
